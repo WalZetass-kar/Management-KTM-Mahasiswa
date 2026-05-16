@@ -135,7 +135,7 @@ render_header('Generate E-KTM LP3I', 'home', true);
             </div>
             <div class="ktm-actions">
                 <?php if ($hasStudentPhoto): ?>
-                    <button class="btn primary-action" type="button" onclick="downloadKtmPdf(<?= json_encode($printFileName, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)">Cetak / Download PDF</button>
+                    <button class="btn primary-action" type="button" data-ktm-print data-print-name="<?= e($printFileName) ?>">Cetak / Download PDF</button>
                     <a class="btn secondary" href="<?= e(url('index.php')) ?>">Generate NIM Lain</a>
                 <?php else: ?>
                     <span class="print-warning">Pas foto belum tersedia. Cetak KTM dinonaktifkan sampai foto diunggah admin.</span>
@@ -220,6 +220,10 @@ function downloadKtmPdf(fileName) {
     document.title = previousTitle;
   }, 800);
 }
+
+document.querySelector('[data-ktm-print]')?.addEventListener('click', (event) => {
+  downloadKtmPdf(event.currentTarget.dataset.printName);
+});
 </script>
 
 <?php render_footer(true); ?>
