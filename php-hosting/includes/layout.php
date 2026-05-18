@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-function render_header(string $title, string $active = '', bool $publicLayout = false): void
+function render_header(string $title, string $active = '', bool $publicLayout = false, string $bodyClass = ''): void
 {
     $admin = current_admin();
     $appName = (string) config('app_name', 'Management KTM Mahasiswa');
+    $bodyClasses = trim(($publicLayout ? 'public-layout' : 'admin-layout') . ' ' . $bodyClass);
     $navItems = [
         ['key' => 'dashboard', 'label' => 'Dashboard', 'description' => 'Ringkasan data kampus', 'href' => 'dashboard.php', 'icon' => 'DB', 'auth' => true],
         ['key' => 'ktm-settings', 'label' => 'Desain KTM', 'description' => 'Atur tampilan kartu', 'href' => 'ktm-settings.php', 'icon' => 'KTM', 'auth' => true],
@@ -21,15 +22,32 @@ function render_header(string $title, string $active = '', bool $publicLayout = 
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?= e($title) ?> - <?= e($appName) ?></title>
+        <script>document.documentElement.classList.add('js');</script>
         <link rel="stylesheet" href="<?= e(url('assets/style.css')) ?>">
     </head>
-    <body>
+    <body class="<?= e($bodyClasses) ?>">
+        <?php render_page_skeleton($publicLayout); ?>
         <?php if ($publicLayout): ?>
-        <header class="public-topbar">
-            <a class="public-brand" href="<?= e(url('index.php')) ?>">
-                <img src="<?= e(url('assets/logo-lp3i.png')) ?>" alt="LP3I">
-                <span><?= e($appName) ?></span>
-            </a>
+        <header class="public-site-header">
+            <div class="public-top-strip">
+                <span>DAFTAR SEKARANG!</span>
+                <span>Politeknik LP3I Pekanbaru</span>
+            </div>
+            <div class="public-nav-bar">
+                <a class="public-brand" href="<?= e(url('index.php')) ?>">
+                    <img src="<?= e(url('assets/logo-lp3i.png')) ?>" alt="LP3I">
+                    <span>
+                        <strong>Politeknik LP3I</strong>
+                        <small>Pekanbaru</small>
+                    </span>
+                </a>
+                <nav class="public-nav-links" aria-label="Navigasi publik">
+                    <a href="https://lp3ipekanbaru.ac.id/" target="_blank" rel="noopener">Website LP3I</a>
+                    <a href="<?= e(url('index.php#layanan')) ?>">Layanan</a>
+                    <a href="<?= e(url('index.php')) ?>">Cek KTM</a>
+                    <a class="public-nav-cta" href="<?= e(url(admin_login_path())) ?>">Admin</a>
+                </nav>
+            </div>
         </header>
         <main class="public-container">
             <?php foreach (['success', 'error'] as $type): ?>
@@ -114,18 +132,23 @@ function render_footer(bool $publicLayout = false): void
                 <div class="public-footer-brand">
                     <img src="<?= e(url('assets/logo-lp3i.png')) ?>" alt="LP3I">
                     <div>
-                        <strong><?= e((string) config('app_name', 'Management KTM Mahasiswa')) ?></strong>
-                        <span>Politeknik LP3I Pekanbaru</span>
+                        <strong>LP3I Pekanbaru</strong>
+                        <span>Lembaga pendidikan vokasi yang fokus menghasilkan lulusan siap kerja dan profesional.</span>
                     </div>
                 </div>
                 <div class="public-footer-info">
-                    <strong>Generate & Cetak E-KTM</strong>
-                    <span>Generate kartu, validasi data, lalu cetak atau simpan PDF.</span>
+                    <strong>Program Studi</strong>
+                    <span>Administrasi Bisnis</span>
+                    <span>Hubungan Masyarakat</span>
+                    <span>Komputerisasi Akuntansi</span>
+                    <span>Manajemen Informatika</span>
                 </div>
                 <div class="public-footer-contact">
-                    <strong>Kontak Kampus</strong>
+                    <strong>Kontak Kami</strong>
                     <span><?= e($contactLine) ?></span>
                     <span><?= e($addressLine) ?></span>
+                    <span>lp3ipekanbaru11@gmail.com</span>
+                    <span>085265866661</span>
                     <div class="public-footer-links">
                         <?php if ($instagramUrl !== ''): ?>
                             <a href="<?= e($instagramUrl) ?>" target="_blank" rel="noopener">Instagram @lp3ipekanbaru</a>
@@ -134,11 +157,12 @@ function render_footer(bool $publicLayout = false): void
                     </div>
                 </div>
                 <div class="public-footer-meta">
-                    <span>KTM berlaku sesuai periode akademik kampus.</span>
-                    <span>Data dikelola oleh bagian administrasi kampus.</span>
+                    <span>&copy; <?= e(date('Y')) ?> Politeknik LP3I Pekanbaru.</span>
+                    <span>Sistem KTM Mahasiswa.</span>
                 </div>
             </div>
         </footer>
+        <?php render_skeleton_script(); ?>
     </body>
     </html>
         <?php
@@ -217,8 +241,170 @@ function render_footer(bool $publicLayout = false): void
           });
         })();
         </script>
+        <?php render_skeleton_script(); ?>
     </body>
     </html>
+    <?php
+}
+
+function render_page_skeleton(bool $publicLayout = false): void
+{
+    if ($publicLayout) {
+        ?>
+        <div class="site-skeleton public-skeleton" aria-hidden="true">
+            <div class="skeleton-public-strip">
+                <span></span>
+                <span></span>
+            </div>
+            <div class="skeleton-public-nav">
+                <div class="skeleton-brand">
+                    <span class="skeleton-logo"></span>
+                    <span class="skeleton-brand-lines">
+                        <span></span>
+                        <span></span>
+                    </span>
+                </div>
+                <div class="skeleton-nav-lines">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+            <div class="skeleton-public-hero">
+                <div class="skeleton-copy-stack">
+                    <span class="skeleton-line skeleton-line-kicker"></span>
+                    <span class="skeleton-line skeleton-line-title"></span>
+                    <span class="skeleton-line skeleton-line-title short"></span>
+                    <span class="skeleton-line"></span>
+                    <span class="skeleton-line medium"></span>
+                    <span class="skeleton-form"></span>
+                    <span class="skeleton-stat-row"></span>
+                </div>
+                <div class="skeleton-public-panel">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+        </div>
+        <?php
+        return;
+    }
+
+    ?>
+    <div class="site-skeleton admin-skeleton" aria-hidden="true">
+        <div class="skeleton-admin-sidebar">
+            <div class="skeleton-brand">
+                <span class="skeleton-logo"></span>
+                <span class="skeleton-brand-lines">
+                    <span></span>
+                    <span></span>
+                </span>
+            </div>
+            <div class="skeleton-menu-lines">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+        <div class="skeleton-admin-main">
+            <div class="skeleton-admin-topbar"></div>
+            <div class="skeleton-admin-grid">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <div class="skeleton-admin-table">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </div>
+    <?php
+}
+
+function render_skeleton_script(): void
+{
+    ?>
+    <script>
+    (() => {
+      const root = document.documentElement;
+      const startedAt = performance.now();
+
+      const hideSkeleton = () => {
+        const delay = Math.max(100, 360 - (performance.now() - startedAt));
+        window.setTimeout(() => {
+          root.classList.add('page-ready');
+          root.classList.remove('page-loading');
+        }, delay);
+      };
+
+      const showSkeleton = () => {
+        root.classList.remove('page-ready');
+        root.classList.add('page-loading');
+      };
+
+      if (document.readyState === 'complete') {
+        hideSkeleton();
+      } else {
+        window.addEventListener('load', hideSkeleton, { once: true });
+      }
+
+      document.addEventListener('click', (event) => {
+        const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+        if (!link || link.hasAttribute('download')) {
+          return;
+        }
+
+        const href = link.getAttribute('href') || '';
+        const target = link.getAttribute('target') || '';
+        if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:') || (target && target !== '_self')) {
+          return;
+        }
+
+        let nextUrl;
+        try {
+          nextUrl = new URL(href, window.location.href);
+        } catch (error) {
+          return;
+        }
+
+        if (nextUrl.origin !== window.location.origin || (nextUrl.pathname === window.location.pathname && nextUrl.search === window.location.search && nextUrl.hash)) {
+          return;
+        }
+
+        showSkeleton();
+      });
+
+      document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) {
+          return;
+        }
+
+        const target = form.getAttribute('target') || '';
+        if ((target && target !== '_self') || (form.dataset.confirmMessage && form.dataset.confirmed !== 'true')) {
+          return;
+        }
+
+        window.setTimeout(showSkeleton, 30);
+      });
+
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+          root.classList.add('page-ready');
+          root.classList.remove('page-loading');
+        }
+      });
+    })();
+    </script>
     <?php
 }
 

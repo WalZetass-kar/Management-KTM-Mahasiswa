@@ -27,6 +27,28 @@ function url(string $path = ''): string
     $baseUrl = rtrim((string) config('base_url', ''), '/');
     $path = ltrim($path, '/');
 
+    if ($path !== '') {
+        $fragment = '';
+        $fragmentPosition = strpos($path, '#');
+        if ($fragmentPosition !== false) {
+            $fragment = substr($path, $fragmentPosition);
+            $path = substr($path, 0, $fragmentPosition);
+        }
+
+        $query = '';
+        $queryPosition = strpos($path, '?');
+        if ($queryPosition !== false) {
+            $query = substr($path, $queryPosition);
+            $path = substr($path, 0, $queryPosition);
+        }
+
+        if (str_ends_with($path, '.php')) {
+            $path = substr($path, 0, -4);
+        }
+
+        $path .= $query . $fragment;
+    }
+
     return $baseUrl . ($path ? '/' . $path : '');
 }
 
@@ -115,31 +137,119 @@ function format_date(?string $date): string
     return date('d M Y', strtotime($date));
 }
 
-function ktm_valid_until(?string $angkatan): string
+function ktm_angkatan_row(?string $angkatan, int|string|null $angkatanId = null): ?array
 {
-    if (!$angkatan || !preg_match('/\b(19|20)\d{2}\b/', $angkatan, $matches)) {
-        return '-';
-    }
+    static $cacheById = [];
+    static $cacheByYear = [];
 
-    return '31 Desember ' . ((int) $matches[0] + 3);
+    try {
+        $id = (int) ($angkatanId ?? 0);
+        if ($id > 0) {
+            if (!array_key_exists($id, $cacheById)) {
+                $cacheById[$id] = db_fetch('SELECT tahun, berlaku_sampai FROM angkatan WHERE id = ? LIMIT 1', [$id]);
+            }
+
+            if ($cacheById[$id]) {
+                return $cacheById[$id];
+            }
+        }
+
+        $year = trim((string) $angkatan);
+        if ($year === '') {
+            return null;
+        }
+
+        if (!array_key_exists($year, $cacheByYear)) {
+            $cacheByYear[$year] = db_fetch('SELECT tahun, berlaku_sampai FROM angkatan WHERE tahun = ? LIMIT 1', [$year]);
+        }
+
+        return $cacheByYear[$year] ?: null;
+    } catch (Throwable) {
+        return null;
+    }
 }
 
-function ktm_valid_start_short(?string $angkatan): string
+function ktm_extract_year(?string $value): ?string
 {
-    if (!$angkatan || !preg_match('/\b(19|20)\d{2}\b/', $angkatan, $matches)) {
-        return '-';
+    if (!$value || !preg_match('/\b(19|20)\d{2}\b/', $value, $matches)) {
+        return null;
     }
 
-    return '06/' . substr($matches[0], -2);
+    return $matches[0];
 }
 
-function ktm_valid_until_short(?string $angkatan): string
+function ktm_valid_until_year(?string $angkatan, int|string|null $angkatanId = null): ?string
 {
-    if (!$angkatan || !preg_match('/\b(19|20)\d{2}\b/', $angkatan, $matches)) {
+    $row = ktm_angkatan_row($angkatan, $angkatanId);
+    $storedYear = ktm_extract_year($row['berlaku_sampai'] ?? null);
+    if ($storedYear) {
+        return $storedYear;
+    }
+
+    $year = ktm_extract_year($row['tahun'] ?? $angkatan);
+    if (!$year) {
+        return null;
+    }
+
+    return (string) ((int) $year + 3);
+}
+
+function ktm_valid_start_year(?string $angkatan, int|string|null $angkatanId = null): ?string
+{
+    $row = ktm_angkatan_row($angkatan, $angkatanId);
+
+    return ktm_extract_year($row['tahun'] ?? $angkatan);
+}
+
+function ktm_valid_until(?string $angkatan, int|string|null $angkatanId = null): string
+{
+    $year = ktm_valid_until_year($angkatan, $angkatanId);
+    if (!$year) {
         return '-';
     }
 
-    return '12/' . substr((string) ((int) $matches[0] + 3), -2);
+    return '31 Desember ' . $year;
+}
+
+function ktm_valid_start_short(?string $angkatan, int|string|null $angkatanId = null): string
+{
+    $year = ktm_valid_start_year($angkatan, $angkatanId);
+    if (!$year) {
+        return '-';
+    }
+
+    return '06/' . substr($year, -2);
+}
+
+function ktm_valid_until_short(?string $angkatan, int|string|null $angkatanId = null): string
+{
+    $year = ktm_valid_until_year($angkatan, $angkatanId);
+    if (!$year) {
+        return '-';
+    }
+
+    return '12/' . substr($year, -2);
+}
+
+function normalize_jurusan_code(string $value, string $fallbackName = ''): string
+{
+    $code = strtoupper((string) preg_replace('/[^A-Za-z0-9-]/', '', $value));
+    if ($code === '') {
+        $code = strtoupper((string) preg_replace('/[^A-Za-z]/', '', $fallbackName));
+    }
+
+    return substr($code, 0, 20);
+}
+
+function official_jurusan_id(string $kode): ?string
+{
+    return match (strtoupper(trim($kode))) {
+        'HM' => '21',
+        'MI' => '22',
+        'KA' => '23',
+        'AB' => '24',
+        default => null,
+    };
 }
 
 function ktm_name_class(?string $name): string

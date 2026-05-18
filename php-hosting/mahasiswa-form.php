@@ -110,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$jurusanList = db_fetch_all('SELECT nama FROM jurusan ORDER BY nama ASC');
+$jurusanList = db_fetch_all('SELECT nama, id_jurusan, kode_jurusan, kode FROM jurusan ORDER BY CAST(NULLIF(id_jurusan, "") AS UNSIGNED), nama ASC');
 $angkatanList = db_fetch_all('SELECT tahun, nama_angkatan FROM angkatan WHERE status = ? ORDER BY tahun DESC', ['Aktif']);
 $isEdit = (bool) $student;
 $photoPreviewUrl = ensure_local_upload($student['foto_url'] ?? null);
@@ -145,7 +145,8 @@ render_header($isEdit ? 'Edit Mahasiswa' : 'Tambah Mahasiswa', 'mahasiswa');
             <select id="jurusan" name="jurusan" required>
                 <option value="">Pilih Jurusan</option>
                 <?php foreach ($jurusanList as $item): ?>
-                    <option value="<?= e($item['nama']) ?>"<?= selected((string) ($student['jurusan'] ?? ''), $item['nama']) ?>><?= e($item['nama']) ?></option>
+                    <?php $jurusanLabel = implode(' - ', array_filter([(string) ($item['id_jurusan'] ?? ''), (string) ($item['kode_jurusan'] ?: $item['kode'] ?: ''), (string) $item['nama']])); ?>
+                    <option value="<?= e($item['nama']) ?>"<?= selected((string) ($student['jurusan'] ?? ''), $item['nama']) ?>><?= e($jurusanLabel) ?></option>
                 <?php endforeach; ?>
             </select>
         </div>
@@ -166,7 +167,7 @@ render_header($isEdit ? 'Edit Mahasiswa' : 'Tambah Mahasiswa', 'mahasiswa');
             <label for="email">Email</label>
             <input id="email" name="email" type="email" value="<?= e($student['email'] ?? '') ?>" autocomplete="email">
         </div>
-        <div class="field">
+        <div class="field field-status">
             <label for="status">Status</label>
             <select id="status" name="status">
                 <?php foreach (all_mahasiswa_statuses() as $item): ?>

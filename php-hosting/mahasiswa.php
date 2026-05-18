@@ -44,7 +44,7 @@ $students = db_fetch_all(
     'SELECT * FROM mahasiswa WHERE ' . implode(' AND ', $where) . ' ORDER BY created_at DESC',
     $params
 );
-$jurusanList = db_fetch_all('SELECT nama FROM jurusan ORDER BY nama ASC');
+$jurusanList = db_fetch_all('SELECT nama, id_jurusan, kode_jurusan, kode FROM jurusan ORDER BY CAST(NULLIF(id_jurusan, "") AS UNSIGNED), nama ASC');
 $angkatanList = db_fetch_all('SELECT tahun FROM angkatan ORDER BY tahun DESC');
 
 render_header('Data Mahasiswa', 'mahasiswa');
@@ -78,7 +78,8 @@ render_header('Data Mahasiswa', 'mahasiswa');
             <select id="jurusan" name="jurusan">
                 <option value="">Semua Jurusan</option>
                 <?php foreach ($jurusanList as $item): ?>
-                    <option value="<?= e($item['nama']) ?>"<?= selected($jurusanFilter, $item['nama']) ?>><?= e($item['nama']) ?></option>
+                    <?php $jurusanLabel = implode(' - ', array_filter([(string) ($item['id_jurusan'] ?? ''), (string) ($item['kode_jurusan'] ?: $item['kode'] ?: ''), (string) $item['nama']])); ?>
+                    <option value="<?= e($item['nama']) ?>"<?= selected($jurusanFilter, $item['nama']) ?>><?= e($jurusanLabel) ?></option>
                 <?php endforeach; ?>
             </select>
         </div>
@@ -102,7 +103,7 @@ render_header('Data Mahasiswa', 'mahasiswa');
         <div class="filter-actions">
             <button class="btn small" type="submit">Filter</button>
             <a class="btn small secondary" href="<?= e(url('mahasiswa.php')) ?>">Reset</a>
-            <a class="btn small secondary" href="<?= e(url('export-mahasiswa.php')) ?>">Export CSV</a>
+            <a class="btn small secondary" href="<?= e(url('export-mahasiswa.php')) ?>">Export Excel</a>
         </div>
     </form>
 </section>
@@ -145,7 +146,7 @@ render_header('Data Mahasiswa', 'mahasiswa');
                     <td><?= e($student['no_hp']) ?></td>
                     <td>
                         <div class="actions">
-                            <a class="btn small secondary" href="<?= e(url('index.php?nim=' . urlencode($student['nim']))) ?>">KTM</a>
+                            <a class="btn small secondary" href="<?= e(url('ktm-detail.php?nim=' . urlencode($student['nim']))) ?>">KTM</a>
                             <a class="btn small secondary" href="<?= e(url('mahasiswa-form.php?id=' . $student['id'])) ?>">Edit</a>
                             <form method="post" action="<?= e(url('mahasiswa-delete.php')) ?>" data-confirm-title="Hapus Mahasiswa" data-confirm-message="Data mahasiswa <?= e($student['nama']) ?> akan dihapus permanen. Lanjutkan?">
                                 <?= csrf_field() ?>

@@ -31,12 +31,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $tahun = trim((string) ($_POST['tahun'] ?? ''));
+        $berlakuSampai = trim((string) ($_POST['berlaku_sampai'] ?? ''));
         $nama = trim((string) ($_POST['nama_angkatan'] ?? ''));
         $status = (string) ($_POST['status'] ?? 'Aktif');
         $keterangan = trim((string) ($_POST['keterangan'] ?? ''));
 
         if (!preg_match('/^\d{4}$/', $tahun)) {
             throw new RuntimeException('Tahun harus 4 digit.');
+        }
+
+        if ($berlakuSampai === '') {
+            $berlakuSampai = (string) ((int) $tahun + 3);
+        }
+
+        if (!preg_match('/^\d{4}$/', $berlakuSampai)) {
+            throw new RuntimeException('Berlaku sampai harus 4 digit tahun.');
+        }
+
+        if ((int) $berlakuSampai < (int) $tahun) {
+            throw new RuntimeException('Berlaku sampai tidak boleh lebih kecil dari tahun angkatan.');
         }
 
         if ($nama === '') {
@@ -50,8 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($id) {
             $old = db_fetch('SELECT tahun FROM angkatan WHERE id = ?', [$id]);
             db_execute(
-                'UPDATE angkatan SET tahun = ?, nama_angkatan = ?, status = ?, keterangan = ? WHERE id = ?',
-                [$tahun, $nama, $status, $keterangan ?: null, $id]
+                'UPDATE angkatan SET tahun = ?, berlaku_sampai = ?, nama_angkatan = ?, status = ?, keterangan = ? WHERE id = ?',
+                [$tahun, $berlakuSampai, $nama, $status, $keterangan ?: null, $id]
             );
             if ($old) {
                 db_execute('UPDATE mahasiswa SET angkatan = ? WHERE angkatan_id = ? OR angkatan = ?', [$tahun, $id, $old['tahun']]);
@@ -59,8 +72,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_flash('success', 'Angkatan berhasil diperbarui.');
         } else {
             db_insert(
-                'INSERT INTO angkatan (tahun, nama_angkatan, status, keterangan) VALUES (?, ?, ?, ?)',
-                [$tahun, $nama, $status, $keterangan ?: null]
+                'INSERT INTO angkatan (tahun, berlaku_sampai, nama_angkatan, status, keterangan) VALUES (?, ?, ?, ?, ?)',
+                [$tahun, $berlakuSampai, $nama, $status, $keterangan ?: null]
             );
             set_flash('success', 'Angkatan berhasil ditambahkan.');
         }
@@ -103,7 +116,7 @@ render_header('Angkatan', 'angkatan');
         <div class="modal-head">
             <div>
                 <h2><?= $edit ? 'Edit Angkatan' : 'Tambah Angkatan' ?></h2>
-                <p class="muted">Tahun masuk dipakai untuk masa berlaku KTM.</p>
+                <p class="muted">Tahun masuk dan masa berlaku dipakai otomatis di KTM.</p>
             </div>
             <label class="modal-close" for="angkatan-form-toggle" aria-label="Tutup">x</label>
         </div>
@@ -113,6 +126,10 @@ render_header('Angkatan', 'angkatan');
             <div class="field">
                 <label for="tahun">Tahun</label>
                 <input id="tahun" name="tahun" value="<?= e($edit['tahun'] ?? '') ?>" maxlength="4" placeholder="2026" required>
+            </div>
+            <div class="field">
+                <label for="berlaku_sampai">Berlaku Sampai</label>
+                <input id="berlaku_sampai" name="berlaku_sampai" value="<?= e($edit['berlaku_sampai'] ?? '') ?>" maxlength="4" placeholder="2029" required>
             </div>
             <div class="field">
                 <label for="nama_angkatan">Nama Angkatan</label>
@@ -153,6 +170,7 @@ render_header('Angkatan', 'angkatan');
             <thead>
                 <tr>
                     <th>Tahun</th>
+                    <th>Berlaku Sampai</th>
                     <th>Nama</th>
                     <th>Status</th>
                     <th>Mahasiswa</th>
@@ -163,6 +181,7 @@ render_header('Angkatan', 'angkatan');
                 <?php foreach ($rows as $row): ?>
                     <tr>
                         <td><?= e($row['tahun']) ?></td>
+                        <td><?= e($row['berlaku_sampai'] ?: ((string) ((int) $row['tahun'] + 3))) ?></td>
                         <td><?= e($row['nama_angkatan']) ?></td>
                         <td><span class="badge <?= e($row['status'] === 'Aktif' ? 'success' : '') ?>"><?= e($row['status']) ?></span></td>
                         <td><?= e((string) $row['jumlah_mahasiswa']) ?></td>
@@ -180,7 +199,7 @@ render_header('Angkatan', 'angkatan');
                     </tr>
                 <?php endforeach; ?>
                 <?php if (!$rows): ?>
-                    <tr><td colspan="5" class="empty">Belum ada data angkatan.</td></tr>
+                    <tr><td colspan="6" class="empty">Belum ada data angkatan.</td></tr>
                 <?php endif; ?>
             </tbody>
         </table>

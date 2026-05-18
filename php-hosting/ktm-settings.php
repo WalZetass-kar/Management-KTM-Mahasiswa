@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $settings = ktm_settings();
 $settings['back_background_url'] = ensure_local_upload($settings['back_background_url'] ?? null);
 $previewStudents = db_fetch_all(
-    "SELECT id, nim, nama, jurusan, angkatan, no_hp, status, foto_url
+    "SELECT id, nim, nama, jurusan, angkatan, angkatan_id, alamat, no_hp, status, foto_url
      FROM mahasiswa
      ORDER BY CASE WHEN status = 'Aktif' THEN 0 ELSE 1 END, updated_at DESC, created_at DESC
      LIMIT 80"
@@ -49,15 +49,16 @@ $previewStudent = $selectedPreviewStudent ?: [
     'nim' => '2025XXXX',
     'jurusan' => 'Program Studi',
     'angkatan' => '2025',
+    'angkatan_id' => null,
+    'alamat' => 'Jl. Taman Sari No.11, Pekanbaru',
     'no_hp' => '08xxxxxxxxxx',
     'status' => 'Aktif',
     'foto_url' => null,
 ];
 $previewPhotoUrl = ensure_local_upload($previewStudent['foto_url'] ?? null);
 $hasPreviewPhoto = local_upload_exists($previewPhotoUrl);
-$validUntil = ktm_valid_until($previewStudent['angkatan']);
-$validStartShort = ktm_valid_start_short($previewStudent['angkatan']);
-$validEndShort = ktm_valid_until_short($previewStudent['angkatan']);
+$validUntil = ktm_valid_until($previewStudent['angkatan'], $previewStudent['angkatan_id'] ?? null);
+$validUntilYear = ktm_valid_until_year($previewStudent['angkatan'], $previewStudent['angkatan_id'] ?? null) ?? '-';
 $backStyle = !empty($settings['back_background_url']) ? "--ktm-back-bg: url('" . e(url($settings['back_background_url'])) . "');" : '';
 
 render_header('Desain Kartu E-KTM', 'ktm-settings');
@@ -241,24 +242,19 @@ render_header('Desain Kartu E-KTM', 'ktm-settings');
                     </div>
                     <div class="ktm-info">
                         <img class="ktm-lockup" src="<?= e(url('assets/ktm-logo-wide.png')) ?>" alt="Politeknik LP3I Kampus Pekanbaru">
+                        <p class="<?= e(ktm_name_class($previewStudent['nama'])) ?>" title="<?= e($previewStudent['nama']) ?>"><?= e($previewStudent['nama']) ?></p>
+                        <p class="ktm-major-line"><span>Prodi</span><?= e($previewStudent['jurusan']) ?></p>
                         <dl>
                             <div><dt>NIM</dt><dd><?= e($previewStudent['nim']) ?></dd></div>
-                            <div><dt>Jurusan</dt><dd><?= e($previewStudent['jurusan']) ?></dd></div>
+                            <div class="ktm-data-address"><dt>Alamat</dt><dd><?= e($previewStudent['alamat'] ?: '-') ?></dd></div>
                             <div><dt>Angkatan</dt><dd><?= e($previewStudent['angkatan']) ?></dd></div>
-                            <div><dt>Berlaku</dt><dd><?= e($validUntil) ?></dd></div>
                         </dl>
-                        <p class="<?= e(ktm_name_class($previewStudent['nama'])) ?>" title="<?= e($previewStudent['nama']) ?>"><?= e($previewStudent['nama']) ?></p>
-                        <p class="ktm-major-line"><?= e($previewStudent['jurusan']) ?></p>
                     </div>
                 </div>
-                <footer class="ktm-footer">
+                <footer class="ktm-footer ktm-footer-valid-until">
                     <div class="ktm-valid-item">
-                        <span>Berlaku<br>Sejak</span>
-                        <strong><?= e($validStartShort) ?></strong>
-                    </div>
-                    <div class="ktm-valid-item">
-                        <span>Sampai<br>Dengan</span>
-                        <strong><?= e($validEndShort) ?></strong>
+                        <span>Berlaku<br>Sampai</span>
+                        <strong><?= e($validUntilYear) ?></strong>
                     </div>
                 </footer>
             </article>

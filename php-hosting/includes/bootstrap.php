@@ -26,5 +26,8 @@ $config = require APP_ROOT . '/config.php';
 
 require_once APP_ROOT . '/includes/helpers.php';
 require_once APP_ROOT . '/includes/db.php';
+require_once APP_ROOT . '/includes/migrations.php';
 require_once APP_ROOT . '/includes/auth.php';
 require_once APP_ROOT . '/includes/layout.php';
+
+run_schema_migrations();

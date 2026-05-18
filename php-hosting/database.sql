@@ -36,18 +36,23 @@ CREATE TABLE IF NOT EXISTS user_profiles (
 
 CREATE TABLE IF NOT EXISTS jurusan (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  kode VARCHAR(50) NOT NULL,
+  id_jurusan VARCHAR(20) NULL,
+  kode_jurusan VARCHAR(20) NOT NULL,
+  kode VARCHAR(50) NULL,
   nama VARCHAR(255) NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
+  UNIQUE KEY uq_jurusan_kode_jurusan (kode_jurusan),
   UNIQUE KEY uq_jurusan_kode (kode),
+  KEY idx_jurusan_id_jurusan (id_jurusan),
   UNIQUE KEY uq_jurusan_nama (nama)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS angkatan (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   tahun VARCHAR(10) NOT NULL,
+  berlaku_sampai VARCHAR(10) NULL,
   nama_angkatan VARCHAR(100) NOT NULL,
   status ENUM('Aktif', 'Tidak Aktif') NOT NULL DEFAULT 'Aktif',
   keterangan TEXT NULL,
@@ -153,29 +158,35 @@ ON DUPLICATE KEY UPDATE
   username = VALUES(username),
   role = VALUES(role);
 
-INSERT INTO jurusan (kode, nama) VALUES
-  ('TI', 'Teknik Informatika'),
-  ('SI', 'Sistem Informasi'),
-  ('MI', 'Management Informatika'),
-  ('HM', 'Hubungan Masyarakat'),
-  ('KA', 'Komputerisasi Akuntansi'),
-  ('AB', 'Administrasi Bisnis'),
-  ('AK', 'Akuntansi'),
-  ('MN', 'Manajemen')
+INSERT INTO jurusan (id_jurusan, kode_jurusan, kode, nama) VALUES
+  ('21', 'HM', 'HM', 'Hubungan Masyarakat'),
+  ('22', 'MI', 'MI', 'Management Informatika'),
+  ('23', 'KA', 'KA', 'Komputerisasi Akuntansi'),
+  ('24', 'AB', 'AB', 'Administrasi Bisnis')
 ON DUPLICATE KEY UPDATE
+  id_jurusan = VALUES(id_jurusan),
+  kode_jurusan = VALUES(kode_jurusan),
+  kode = VALUES(kode),
   nama = VALUES(nama);
 
-INSERT INTO angkatan (tahun, nama_angkatan, status) VALUES
-  ('2020', 'Angkatan 2020', 'Aktif'),
-  ('2021', 'Angkatan 2021', 'Aktif'),
-  ('2022', 'Angkatan 2022', 'Aktif'),
-  ('2023', 'Angkatan 2023', 'Aktif'),
-  ('2024', 'Angkatan 2024', 'Aktif'),
-  ('2025', 'Angkatan 2025', 'Aktif'),
-  ('2026', 'Angkatan 2026', 'Aktif')
+INSERT INTO angkatan (tahun, berlaku_sampai, nama_angkatan, status) VALUES
+  ('2020', '2023', 'Angkatan 2020', 'Aktif'),
+  ('2021', '2024', 'Angkatan 2021', 'Aktif'),
+  ('2022', '2025', 'Angkatan 2022', 'Aktif'),
+  ('2023', '2026', 'Angkatan 2023', 'Aktif'),
+  ('2024', '2027', 'Angkatan 2024', 'Aktif'),
+  ('2025', '2028', 'Angkatan 2025', 'Aktif'),
+  ('2026', '2029', 'Angkatan 2026', 'Aktif')
 ON DUPLICATE KEY UPDATE
+  berlaku_sampai = VALUES(berlaku_sampai),
   nama_angkatan = VALUES(nama_angkatan),
   status = VALUES(status);
+
+-- Query migrasi aman untuk database lama:
+-- ALTER TABLE angkatan ADD COLUMN berlaku_sampai VARCHAR(10) NULL AFTER tahun;
+-- ALTER TABLE jurusan ADD COLUMN id_jurusan VARCHAR(20) NULL AFTER id;
+-- ALTER TABLE jurusan ADD COLUMN kode_jurusan VARCHAR(20) NULL AFTER id;
+-- ALTER TABLE mahasiswa ADD COLUMN alamat TEXT NULL AFTER agama;
 
 INSERT INTO ktm_settings (setting_key, setting_value, setting_group) VALUES
   ('campus_name', 'Politeknik LP3I Bandung Kampus Pekanbaru', 'ktm'),
